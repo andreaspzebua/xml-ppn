@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Generator XML PPN Coretax</title>
+<meta name="description" content="Buat, periksa, dan perbaiki XML PPN digunggung dan retur pajak masukan untuk Coretax. Isi langsung atau unggah Excel. Semua diproses di perangkatmu. Bukan aplikasi resmi DJP.">
+<meta name="author" content="Andreas Zebua (taxyapper · @tax.in.talk)">
+<meta name="copyright" content="© 2026 Andreas Zebua (taxyapper). Materi berlisensi CC BY-NC-ND 4.0; kode dan desain hak cipta dilindungi.">
+<meta name="robots" content="index, follow, noai, noimageai">
+<meta name="theme-color" content="#0E5E5A">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E5E5A'/%3E%3Cpath d='M11 10l-6 6 6 6M21 10l6 6-6 6' fill='none' stroke='%23FFB59C' stroke-width='3.4'/%3E%3C/svg%3E">
+<style>
+@@CSS@@
+</style>
+</head>
+<body>
+<div class="pita"><div class="wrap">Alat bantu edukasi pribadi, <b>bukan aplikasi resmi DJP</b>. Data diproses di perangkatmu dan tidak dikirim ke mana pun.</div></div>
+<header class="wrap kepala"><h1>Generator XML PPN Coretax</h1>
+<p class="by">by <a href="https://taxyapper.my.id" target="_blank" rel="noopener">taxyapper</a></p>
+<p class="sub-k">Isi datanya di sini atau lewat Excel, periksa kesalahannya, lalu unduh XML yang siap diunggah ke Coretax.</p></header>
+<main class="wrap"><ul class="tab utama" role="tablist" aria-label="Menu utama">
+<li role="presentation"><button role="tab" id="u-digunggung" aria-controls="tampil" aria-selected="true">PPN Digunggung</button></li>
+<li role="presentation"><button role="tab" id="u-retur" aria-controls="tampil" aria-selected="false" tabindex="-1">Retur Pajak Masukan</button></li>
+<li role="presentation"><button role="tab" id="u-hubungi" aria-controls="tampil" aria-selected="false" tabindex="-1">Hubungi saya</button></li></ul>
+<div class="lembar" id="tampil" role="tabpanel"></div></main>
+<footer class="wrap">
+<p>Disusun oleh <b>Andreas Zebua</b>, Asisten Penyuluh Pajak Terampil di KPP Pratama Bandung Bojonagara, sebagai <b>alat bantu edukasi pribadi</b>. Ini bukan aplikasi resmi Direktorat Jenderal Pajak. Hasilnya alat bantu, bukan keputusan.</p>
+<div class="hakcipta" id="hak-cipta">
+<p><b>© 2026 Andreas Zebua (taxyapper · @tax.in.talk).</b> Hak cipta dilindungi undang-undang (UU No. 28 Tahun 2014 tentang Hak Cipta).</p>
+<p>Teks panduan dan template Excel berlisensi <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.id" target="_blank" rel="license noopener"><span class="cc">CC BY-NC-ND 4.0</span></a>: boleh dibagikan apa adanya untuk belajar dengan menyebut taxyapper (@tax.in.talk) dan alamat situs ini, tidak boleh dijual atau diubah lalu diterbitkan ulang. Kode program dan tampilan tidak berlisensi terbuka, dan tidak boleh dipakai untuk melatih model AI tanpa izin tertulis.</p>
+<p>Memakai halaman ini dan mengisi template untuk pelaporan pajak usahamu atau klienmu selalu boleh. Data dan XML yang kamu buat tetap milikmu.</p>
+</div></footer>
+<div id="roti" role="status" hidden></div>
+<template id="tpl-digunggung">
+@@HTML_DG@@
+</template>
+<template id="tpl-retur">
+@@HTML_RETUR@@
+</template>
+<template id="tpl-hubungi">
+@@HTML_HUBUNGI@@
+</template>
+<script>
+'use strict';
+@@UMUM@@
+/* Setiap jenis XML berdiri sendiri. Akar yang tidak tampil dilepas dari halaman, isinya tetap tersimpan. */
+const MODUL={};
+const buatAkar=id=>{ const d=document.createElement('div'); d.append(document.getElementById('tpl-'+id).content.cloneNode(true)); return d; };
+MODUL.digunggung=(()=>{ const AKAR=buatAkar('digunggung');
+@@ATURAN@@
+@@UI@@
+return {akar:AKAR,cek:t=>{ bukaTab('cek'); periksaXml(t); }}; })();
+MODUL.retur=(()=>{ const AKAR=buatAkar('retur');
+@@RETUR@@
+@@RETUR_UI@@
+return {akar:AKAR,cek:t=>{ bukaTab('cek'); periksaXml(t); }}; })();
+MODUL.hubungi={akar:buatAkar('hubungi')};
+/* tab utama: alamat #digunggung, #retur, dan #hubungi bisa dibagikan langsung */
+const TU=Object.keys(MODUL).map(k=>document.getElementById('u-'+k)),TEMPAT=document.getElementById('tampil');
+function pindah(k,o={}){ if(!MODUL[k]) k='digunggung'; TU.forEach(b=>{ const y=b.id==='u-'+k; b.setAttribute('aria-selected',y); b.tabIndex=y?0:-1; if(y&&o.fokus) b.focus(); }); TEMPAT.setAttribute('aria-labelledby','u-'+k); TEMPAT.replaceChildren(MODUL[k].akar);
+  document.getElementById('roti').hidden=true; if(location.hash.slice(1)!==k&&(o.klik||o.teks)) try{ history.replaceState(null,'','#'+k); }catch{ /* pratinjau tertentu melarang mengubah alamat */ } if(o.teks) MODUL[k].cek(o.teks); }
+TU.forEach((b,i)=>{ b.onclick=()=>pindah(b.id.slice(2),{klik:1}); b.onkeydown=e=>{ const d={ArrowRight:1,ArrowLeft:-1}[e.key]; if(d) pindah(TU[(i+d+TU.length)%TU.length].id.slice(2),{klik:1,fokus:1}); }; });
+addEventListener('hashchange',()=>pindah(location.hash.slice(1))); pindah(location.hash.slice(1));
+</script></body></html>

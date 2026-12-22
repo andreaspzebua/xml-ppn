@@ -1,0 +1,95 @@
+<p class="untuk">Untuk PKP yang menjual ke konsumen akhir. Hasilnya diunggah di SPT Masa PPN, bagian I.A.5, I.A.9, atau I.B.</p>
+<ul class="sub" role="tablist">
+<li role="presentation"><button role="tab" id="t-buat" aria-controls="p-buat" aria-selected="true">Buat XML</button></li>
+<li role="presentation"><button role="tab" id="t-cek" aria-controls="p-cek" aria-selected="false" tabindex="-1">Cek XML</button></li>
+<li role="presentation"><button role="tab" id="t-panduan" aria-controls="p-panduan" aria-selected="false" tabindex="-1">Panduan</button></li>
+</ul>
+
+<div class="panel" id="p-buat" role="tabpanel" aria-labelledby="t-buat">
+<div class="contoh" id="contoh" hidden><span><b>Ini data contoh untuk latihan.</b> Jangan diunggah ke Coretax.</span><button class="btn" data-a="kosong">Hapus dan mulai isi sendiri</button></div>
+<section class="langkah"><header><h2>1. Siapa dan masa apa?</h2></header>
+<div class="baris">
+<div class="k6"><label for="npwp">NPWP penjual <small>16 digit</small></label><input type="text" id="npwp" inputmode="numeric" autocomplete="off" maxlength="26" aria-describedby="npwp-b"><p class="bantu" id="npwp-b"></p></div>
+<div class="k3"><label for="bulan">Masa pajak</label><select id="bulan"></select></div>
+<div class="k3"><label for="tahun">Tahun</label><input type="number" id="tahun" min="2025" max="2099"></div>
+</div><p class="kecil" id="batas" style="margin:0"></p></section>
+
+<section class="langkah"><header><h2 id="j-isi">2. Isi penjualan</h2><p class="kecil">Boleh digabung: misalnya gunggungan sebulan untuk barang biasa, lalu satu baris lagi untuk barang yang tidak terutang PPN. <button class="tautan" data-a="contoh">Coba dengan data contoh</button></p></header>
+<div class="cara" id="cara">
+<button data-c="bulan" aria-pressed="true"><b>Gunggungan sebulan</b><small>Satu angka total, paling cepat</small></button>
+<button data-c="hari" aria-pressed="false"><b>Rekap harian</b><small>Total per hari, bisa tempel dari Excel</small></button>
+<button data-c="satu" aria-pressed="false"><b>Satu per satu</b><small>Per nota atau transaksi</small></button>
+<button data-c="excel" aria-pressed="false"><b>Unggah Excel</b><small>Template kami atau template DJP</small></button>
+</div>
+<form id="f-isi" autocomplete="off" novalidate>
+<fieldset><legend>Perlakuan PPN</legend><div class="pil lima" id="perl"></div></fieldset>
+<div class="baris" style="margin-top:18px">
+<fieldset class="k6"><legend>Yang dijual</legend><div class="pil"><label><input type="radio" name="jenis" value="A" checked><span>Barang</span></label><label><input type="radio" name="jenis" value="B"><span>Jasa</span></label></div></fieldset>
+<fieldset class="k6" id="w-incl"><legend>Angka yang kamu punya</legend><div class="pil"><label><input type="radio" name="incl" value="0" checked><span>Belum termasuk PPN</span></label><label><input type="radio" name="incl" value="1"><span>Sudah termasuk PPN</span></label></div></fieldset>
+<div class="k4" data-m="satu"><label for="tgl">Tanggal transaksi</label><input type="date" id="tgl"></div>
+<div class="k4" data-m="satu"><label for="nota">No. nota <small>opsional</small></label><input type="text" id="nota" maxlength="50"></div>
+<div class="k4 kb" data-m="bulan satu"><label for="nilai" id="l-nilai">Total penjualan sebulan (Rp)</label><input type="text" class="angka rp" id="nilai" inputmode="numeric"></div>
+</div>
+<div data-m="hari" style="margin-top:18px"><p class="lbl">Penjualan per hari (Rp) <small id="hari-j"></small></p><p class="kecil">Kosongkan hari tanpa penjualan. Untuk menempel dari Excel, salin kolom nilainya lalu tempel di tanggal pertama. Kolom tanggal boleh ikut disalin.</p><div class="hari" id="hari"></div></div>
+<details class="op" data-m="bulan satu" id="op"><summary>Isian tambahan: PPnBM, identitas pembeli, DPP khusus</summary>
+<div class="baris">
+<div class="k4"><label for="ppnbm">PPnBM (Rp)</label><input type="text" class="angka rp" id="ppnbm" inputmode="numeric"></div>
+<div class="k4"><label for="nama">Nama pembeli</label><input type="text" id="nama" maxlength="100"></div>
+<div class="k4"><label for="idn">NIK/NPWP pembeli</label><input type="text" id="idn" inputmode="numeric" maxlength="22"></div>
+<p class="k12 kecil" style="margin:0">Pembeli yang dikosongkan ditulis "-" dengan NIK 0000000000000000, sesuai contoh isian DJP.</p>
+<div class="k12"><label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" id="khusus" style="width:22px;height:22px;margin-top:2px;accent-color:var(--tinta)"><span>Hitunganku memakai nilai lain atau besaran tertentu, isi DPP nilai lain dan PPN sendiri</span></label></div>
+<div class="k6 kh" hidden><label for="kdppl">DPP nilai lain (Rp)</label><input type="text" class="angka rp" id="kdppl" inputmode="numeric"></div>
+<div class="k6 kh" hidden><label for="kppn">PPN (Rp)</label><input type="text" class="angka rp" id="kppn" inputmode="numeric"></div>
+</div></details>
+<div class="hitung" id="hitung" aria-live="polite"></div>
+<div class="aksi"><button class="btn utama" id="tambah">Tambahkan</button><button type="button" class="btn" id="batal" hidden>Batal mengubah</button></div>
+</form>
+<div id="w-excel" hidden>
+<div class="baris"><div class="k6"><h3>Pakai template kami</h3><p style="margin-top:.4em">Cukup empat kolom: tanggal, perlakuan PPN, barang/jasa, nilai penjualan. DPP, PPN, dan hasil cek terisi sendiri di Excel.</p><a class="btn" id="a-tpl" download="Template_PPN_Digunggung.xlsx">Unduh template Excel</a></div>
+<div class="k6"><div class="jatuh" id="j-excel"><b>Pilih atau seret file .xlsx ke sini</b><span class="kecil">Template Retail DJP (kolom TrxCode) juga terbaca</span><input type="file" id="fx" accept=".xlsx" aria-label="Pilih file Excel"></div></div></div>
+<div id="h-excel" aria-live="polite"></div>
+</div>
+</section>
+<section class="langkah" id="s-hasil"><header><h2>3. Periksa dan unduh</h2></header><div id="hasil"></div></section>
+</div>
+
+<div class="panel" id="p-cek" role="tabpanel" aria-labelledby="t-cek" hidden>
+<section class="langkah"><header><h2>Sudah punya XML? Cek dulu sebelum diunggah</h2><p class="kecil">Bisa juga untuk XML yang ditolak Coretax. Isinya tidak dikirim ke mana pun.</p></header>
+<div class="jatuh" id="j-xml"><b>Pilih atau seret file .xml ke sini</b><span class="kecil">XML digunggung (Retail) untuk I.A.5, I.A.9, atau I.B</span><input type="file" id="fxml" accept=".xml,text/xml" aria-label="Pilih file XML"></div>
+<details class="op"><summary>Atau tempel isi XML</summary><textarea id="tx" rows="8" class="kodexml" aria-label="Isi XML" spellcheck="false"></textarea><div class="aksi" style="margin-top:10px"><button class="btn" id="b-tx">Periksa</button></div></details>
+<div id="h-xml" aria-live="polite"></div></section>
+</div>
+
+<div class="panel" id="p-panduan" role="tabpanel" aria-labelledby="t-panduan" hidden><div class="isi">
+<section><h2>Apa itu PPN digunggung?</h2>
+<p>PKP yang menjual ke konsumen akhir boleh membuat faktur pajak tanpa identitas pembeli serta tanpa nama dan tanda tangan penjual. Bentuknya bisa struk, bon, atau nota. Penjualan seperti ini dilaporkan gabungan di SPT Masa PPN, dan di Coretax pelaporannya memakai unggahan XML.</p>
+<p>Yang menentukan adalah pembelinya, bukan KLU penjual. Konsumen akhir berarti memakai sendiri barang atau jasanya dan tidak menggunakannya untuk kegiatan usaha (Pasal 51 PER-11/PJ/2025).</p></section>
+<section><h2>Yang tidak boleh digunggung</h2>
+<p>Walaupun pembelinya konsumen akhir, penjualan dan persewaan berikut wajib memakai e-Faktur (Pasal 55 PER-11/PJ/2025):</p>
+<ul><li>kendaraan bermotor</li><li>kapal pesiar, kapal ekskursi, kapal feri, dan yacht</li><li>pesawat terbang, helikopter, dan balon udara</li><li>tanah dan/atau bangunan</li></ul><p>Penjualan senjata api dan pelurunya juga wajib e-Faktur.</p></section>
+<section><h2>Masuk ke lampiran mana?</h2>
+<div class="tbl"><table><thead><tr><th>Penjualan</th><th>TrxCode</th><th>Lampiran</th></tr></thead><tbody id="t-lamp"></tbody></table></div>
+<p>Setiap lampiran punya tombol unggah sendiri, jadi halaman ini membuat file terpisah untuk masing-masing.</p></section>
+<section><h2>Cara menghitung</h2>
+<p>Tarif PPN 12%. Untuk barang dan jasa yang bukan barang mewah, dasar pengenaannya memakai nilai lain 11/12 dari harga jual (PMK 131/2024), sehingga hasilnya setara 11%.</p>
+<div class="tbl"><table><thead><tr><th>Harga jual Rp10.000.000</th><th class="n">DPP nilai lain</th><th class="n">PPN 12%</th></tr></thead><tbody><tr><td>Barang/jasa biasa</td><td class="n">9.166.667</td><td class="n">1.100.000</td></tr><tr><td>Barang mewah</td><td class="n">10.000.000</td><td class="n">1.200.000</td></tr></tbody></table></div>
+<p>Harga yang sudah termasuk PPN dibagi 1,11 dulu untuk barang biasa, atau 1,12 untuk barang mewah. Semua angka dibulatkan ke rupiah penuh: di bawah 0,5 turun, 0,5 ke atas naik.</p></section>
+<section><h2>Harus serinci apa?</h2>
+<p>Penyuluh DJP menjelaskan bahwa satu baris kumulatif masih diterima sistem, tetapi rincian per transaksi lebih baik bila memungkinkan. Kalau memilih gunggungan, simpan kertas kerja yang membuktikan jumlahnya. Tombol "Unduh kertas kerja" di langkah 3 membantu membuatnya.</p></section>
+<section id="unggah"><h2>Mengunggah ke Coretax</h2>
+<ol><li>Buka menu Surat Pemberitahuan, lalu buat atau buka konsep SPT Masa PPN untuk masa yang sama dengan XML.</li><li>Di Induk SPT, cari baris yang sesuai: I.A.5, I.A.9, atau I.B. Tekan Unggah XML di baris itu.</li><li>Pastikan jenis dokumennya "Lampiran SPT Masa PPN".</li><li>Pilih <b>Add to Existing Data</b> untuk menambah, atau <b>Replace with New Data</b> untuk mengganti unggahan sebelumnya.</li><li>Setelah unggah selesai, tekan <b>Posting SPT</b>. Nilainya baru muncul di induk setelah langkah ini.</li><li>Cocokkan DPP dan PPN di induk dengan jumlah di halaman ini.</li></ol>
+<p class="kecil">Letak dan nama tombol dapat berubah mengikuti pembaruan Coretax.</p></section>
+<section><h2>Kalau Coretax bermasalah</h2>
+<h3>Muncul galat IA6FormListDomestic… TotalSellingPrice atau TotalOtherTaxBase</h3><p>Biasanya ada angka desimal di XML. Periksa di tab Cek XML, perbaiki, lalu unggah dengan Replace with New Data.</p>
+<h3>Unggah berhasil, tetapi nilainya tetap nol</h3><p>Tekan Posting SPT. Tunggu sebentar bila belum muncul.</p>
+<h3>Nilainya menjadi dua kali lipat</h3><p>Kemungkinan file terunggah dua kali dengan Add to Existing Data. Unggah ulang dengan Replace with New Data.</p>
+<h3>Angka terakhir NPWP berubah menjadi 0 di Excel</h3><p>Excel hanya menyimpan 15 angka pada sel angka. Ubah format sel menjadi Teks, lalu ketik ulang.</p></section>
+<section><h2>Arti setiap kolom XML</h2><div class="tbl"><table><thead><tr><th>Kolom</th><th>Isi</th></tr></thead><tbody id="t-kamus"></tbody></table></div></section>
+<section><h2>Sumber</h2><ul class="kecil">
+<li>Template Retail XML Induk I.A.5, I.A.9, dan I.B serta contoh SPT PPN Digunggung.xml dari DJP</li>
+<li><a href="https://www.pajak.go.id/sites/default/files/lampiran/PER-11_PJ_2025_0.pdf" target="_blank" rel="noopener">PER-11/PJ/2025</a> dan <a href="https://jdih.kemenkeu.go.id/dok/pmk-131-tahun-2024" target="_blank" rel="noopener">PMK 131/2024</a></li>
+<li><a href="https://news.ddtc.co.id/berita/nasional/1808444/isi-data-transaksi-xml-faktur-pajak-digunggung-tak-wajib-detail" target="_blank" rel="noopener">DDTCNews: isi data XML digunggung tak wajib detail</a></li>
+<li><a href="https://news.ddtc.co.id/berita/nasional/1811145/pkp-pedagang-eceran-wajib-bikin-e-faktur-untuk-bkp-dan-jkp-ini" target="_blank" rel="noopener">DDTCNews: BKP dan JKP yang wajib e-Faktur</a></li>
+<li><a href="https://pajakku.com/artikel/solusi-error-ia6-impor-xml-faktur-digunggung" target="_blank" rel="noopener">Pajakku: galat IA6</a> dan <a href="https://pajakku.com/artikel/solusi-nilai-fp-digunggung-tak-muncul-usai-impor-xml" target="_blank" rel="noopener">nilai tidak muncul setelah impor</a></li>
+<li><a href="https://ortax.org/cara-pengisian-xml-ppn-digunggung-dan-pelaporannya-di-coretax" target="_blank" rel="noopener">Ortax: cara pengisian XML PPN digunggung</a></li></ul></section>
+</div></div>
