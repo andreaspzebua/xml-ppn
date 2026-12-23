@@ -167,9 +167,9 @@ async function bacaExcel(buf){
     const peta={}; for(const k in c) if(typeof c[k]==='string'&&TAG.includes(c[k])) peta[c[k]]=k; if(!peta.TrxCode||!peta.TaxBaseSellingPrice) continue;
     const h={npwp:'',bulan:'',tahun:''}; for(const [q,o] of s.baris) if(q<no) for(const k in o){ const v=o[+k+1]; if(/^NPWP/i.test(o[k])) h.npwp=teksId(v,awal,'xl_npwp'); if(/^Masa/i.test(o[k])) h.bulan=angka(v)?.n||''; if(/^Tahun/i.test(o[k])) h.tahun=angka(v)?.n||''; }
     if(!/^\d*$/.test(h.npwp)) h.npwp='';
-    for(const [q,o] of s.baris){ if(q<=no) continue; const g=t=>o[peta[t]]; if(g('TrxCode')==null||String(g('TrxCode')).toUpperCase()==='END') continue; const i=rows.length,r={lbl:`Excel baris ${q}`,khusus:true,impor:true};
+    for(const [q,o] of s.baris){ if(q<=no) continue; const g=t=>o[peta[t]]; if(String(g('TrxCode')).toUpperCase()==='END'||['TrxCode','TransactionDate','TaxBaseSellingPrice'].every(t=>g(t)==null)) continue; const i=rows.length,r={lbl:`Excel baris ${q}`,khusus:true,impor:true};
       r.tgl=bacaTgl(g('TransactionDate'),x.th1904); r.dpp=g('TaxBaseSellingPrice')==null?NaN:uang(g('TaxBaseSellingPrice'),r); r.dppl=g('OtherTaxBaseSellingPrice')==null?NaN:uang(g('OtherTaxBaseSellingPrice'),r); r.ppn=g('VAT')==null?NaN:uang(g('VAT'),r); r.ppnbm=uang(g('STLG'),r);
-      r.perl=tebakPerl(g('TrxCode'),r.dpp,r.dppl,r.ppn,r.tgl); r.jenis=String(g('GoodServiceOpt')||''); r.nota=String(g('SerialNo')??''); r.nama=String(g('BuyerName')??''); r.idn=teksId(g('BuyerIdNumber'),awal,'xl_id',i); r.idopt=/^(NPWP|TIN)$/i.test(g('BuyerIdOpt')||'')?'NPWP':'NIK'; r.info=String(g('Info')??''); rows.push(r); }
+      r.perl=tebakPerl(g('TrxCode')??'',r.dpp,r.dppl,r.ppn,r.tgl); r.jenis=String(g('GoodServiceOpt')||''); r.nota=String(g('SerialNo')??''); r.nama=String(g('BuyerName')??''); r.idn=teksId(g('BuyerIdNumber'),awal,'xl_id',i); r.idopt=/^(NPWP|TIN)$/i.test(g('BuyerIdOpt')||'')?'NPWP':'NIK'; r.info=String(g('Info')??''); rows.push(r); }
     return {h,rows,awal,asal:'template Retail DJP'};
   }
   return {fatal:{judul:'Susunan Excel tidak dikenali',kenapa:'Halaman ini membaca template sendiri (sheet "Isi Data") atau template Retail DJP (kolom TrxCode dan seterusnya).',cara:'Unduh template di bawah, salin datamu ke sana, lalu unggah lagi.'}};
@@ -192,3 +192,17 @@ function kertasKerja(h,rows){
     ['xl/styles.xml',`${X}<styleSheet xmlns="${M}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`],
     ['xl/worksheets/sheet1.xml',`${X}<worksheet xmlns="${M}spreadsheetml/2006/main"><cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${L.join('')}</sheetData></worksheet>`]]);
 }
+
+/* ===== 6. SIMPAN KE EXCEL ===== */
+const isiAsli=v=>v&&v!=='-'?v:null;
+const xlDigunggung={
+  taxyapper:(b64,h,rows)=>isiTemplate(b64,{'Isi Data':xml=>isiTabel(xml,10,rows.map(r=>{ const x=hitungDari(r.dpp,r.perl,r.tgl),kh=r.perl&&r.dpp>0&&(x.dppl!==r.dppl||x.ppn!==r.ppn);
+    return {B:seriTgl(r.tgl),C:PERL[r.perl]?.xl,D:{A:'Barang',B:'Jasa'}[r.jenis],E:r.dpp,F:isiAsli(r.nota),G:r.ppnbm||null,H:isiAsli(r.nama),I:r.idn===NOL16?null:r.idn,J:kh?r.dppl:null,K:kh?r.ppn:null}; }),
+    {C3:h.npwp,C4:BULAN[h.bulan-1],C5:+h.tahun||null,C6:'Belum termasuk PPN'})}),
+  djp:(b64,h,rows)=>{ const z=4+Math.max(rows.length,1),T='BCDEFGHIJKLM',G=[10,11,11,11,11,14,26,27,17,17,12,13],kol=t=>`Table19[[#This Row],[${t}]]`;
+    const baris=rows.map((r,i)=>{ const n=5+i,l=bagi(11*r.dpp,12),nota=r.nota||'-',v=[PERL[r.perl]?.trx,r.nama||'-',r.idopt||jenisId(r.idn),r.idn||NOL16,r.jenis,/^[1-9]\d{0,14}$/.test(nota)?+nota:nota,seriTgl(r.tgl),r.dpp,
+        r.dppl===l?{f:`ROUND(11/12*${kol('TaxBaseSellingPrice')}, 0)`,v:l}:r.dppl,r.ppn===bagi(12*r.dppl,100)?{f:`ROUND(${kol('OtherTaxBaseSellingPrice')}*12%,0)`,v:r.ppn}:r.ppn,r.ppnbm||0,r.info||'ok'];
+      return `<row r="${n}">${v.map((x,k)=>selXl(T[k]+n,G[k],x)).join('')}</row>`; }).join('')||'<row r="5"/>';
+    return isiTemplate(b64,{DATA:xml=>isiSel(xml,{B1:h.npwp,B2:+h.bulan||null,B3:+h.tahun||null}).replace('</sheetData>',baris+'</sheetData>').replace(/([A-Z]\d+:[A-Z])30\b/g,`$1${z}`),
+      'xl/tables/table1.xml':xml=>xml.replace(/B4:M30/g,`B4:M${z}`),'xl/workbook.xml':xml=>xml.replace('$M$30',`$M$${z}`)}); }
+};

@@ -60,6 +60,9 @@ function tambahF(){ const a=S.F.at(-1); if(a&&kosongF(a)){ buka.add(S.F.length-1
 $('#npwp').oninput=e=>{ S.npwp=bersihId(e.target.value); segar(1); };
 $('#samakan').onclick=()=>{ const t=S.F.find(f=>f.tgl)?.tgl; if(!t) return roti('Isi tanggal retur di faktur pertama dulu.'); S.F.forEach(f=>f.tgl=t); gambarF(); roti(`Semua faktur memakai tanggal ${tglId(t)}`); };
 
+const TPL={taxyapper:'@@TPL_RETUR@@',djp:'@@TPL_DJP_RT@@'};
+async function simpanExcel(b,buat,nama){ b.disabled=true; try{ unduh(await buat(),nama+'.xlsx'); roti('Excel disimpan. File ini bisa diunggah lagi ke sini.'); }catch(e){ console.error(e); roti('Excel gagal dibuat. Perbarui browser ke versi terbaru, lalu coba lagi.'); } b.disabled=false; }
+
 /* hasil */
 const NAMA_LVL={salah:'Salah',cek:'Perlu dicek',info:'Info'};
 const namaL=(L,i,j,xml)=>{ const f=L[i],b=f?.B?.[j]; return `faktur ${i+1}`+(j!=null?`, barang ${j+1}`:'')+(b?.lbl?` (${b.lbl})`:''); };
@@ -80,6 +83,7 @@ function gambarHasil(){ const w=$('#hasil'),F=terisi(); if(!F.length){ w.innerHT
   <div class="vonis ${v[0]}"><h3>${v[1]}</h3><p>${v[2]}</p></div>${htmlTemuan(T,L,true)}
   <div class="berkas">${kelompok(F).map(([n,G],q)=>`<article><div><h3>XML ${n==='Semua faktur'?'retur':n.toLowerCase()}</h3><p>${G.length} faktur, PPN retur ${rb(G.map(hitungFaktur).reduce((a,f)=>a+f.hdr.ppn,0))}</p></div><div class="aksi" style="margin:0"><button class="btn" data-a="lihat" data-q="${q}"${ns?' disabled':''}>Lihat isi</button><button class="btn utama" data-a="xml" data-q="${q}"${ns?' disabled':''}>Unduh XML</button></div></article>`).join('')}</div>
   ${F.length>1&&!ns?`<details class="op"><summary>Unduh satu file per faktur</summary><p class="kecil">Berguna bila unggahan gabungan ditolak dan kamu ingin tahu faktur mana penyebabnya.</p><div class="aksi" style="margin-top:0">${F.slice(0,100).map((f,q)=>`<button class="btn" data-a="satu" data-q="${q}">${esc(f.no)}</button>`).join('')}</div></details>`:''}<div id="pratinjau"></div>
+  ${htmlSimpanExcel(ns,'Lembar Retur dan DetailRetur untuk converter DJP. Nomor Baris, END, dan totalnya terisi otomatis.',F.some(f=>f.barang.some(b=>b.df>0))?'Template DJP hanya menyimpan diskon retur, bukan diskon di faktur.':'')}
   <div class="aksi"><button class="tautan" data-a="unggah">Cara mengunggah ke Coretax</button><button class="tautan" data-a="kosong" style="margin-left:auto;color:var(--merah)">Hapus semua data</button></div>
   <p class="kecil" style="margin:14px 0 0">Isian tersimpan sementara di tab ini dan hilang saat tab ditutup. XML yang sudah diunduh bisa dibuka lagi lewat tab Cek XML, jadi simpan filenya.</p>`; }
 
@@ -95,6 +99,7 @@ AKAR.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b) 
   if(a==='xml'){ const g=G(); unduh(new Blob([buatXmlRetur(S.npwp,g[1])],{type:'application/xml'}),namaFile(g[2])); roti('XML diunduh. Unggah lewat e-Faktur, Retur Pajak Masukan, Impor Data.'); }
   if(a==='satu'){ const f=terisi()[+b.dataset.q]; unduh(new Blob([buatXmlRetur(S.npwp,[f])],{type:'application/xml'}),namaFile(f.no)); }
   if(a==='lihat'){ const x=buatXmlRetur(S.npwp,G()[1]),p=$('#pratinjau'); p.innerHTML='<pre tabindex="0" aria-label="Isi XML"></pre>'; p.firstChild.textContent=x.length>8000?x.slice(0,8000)+'\n… (dipotong, file unduhan tetap lengkap)':x; p.scrollIntoView({block:'nearest'}); }
+  if(a==='excel') simpanExcel(b,()=>xlRetur[b.dataset.t](TPL[b.dataset.t],S.npwp,terisi()),`${S.contoh?'CONTOH_':''}ReturPM_${b.dataset.t}_${S.npwp}_${HARI_INI}`);
   if(a==='unggah'){ bukaTab('panduan'); $('#unggah').scrollIntoView(); }
   if(a==='kosong'){ if(!S.contoh&&b.dataset.y!=='1'){ b.dataset.y='1'; b.textContent='Yakin? Tekan sekali lagi untuk menghapus semua'; return; } const n=S.contoh?'':S.npwp; muat({npwp:n,F:[fakturBaru(HARI_INI)]},[]); $('#h-excel').innerHTML=''; }
   if(a==='contoh'){ if(terisi().length&&!S.contoh) return roti('Hapus dulu datamu bila ingin melihat contoh.'); const y=String(d0.getFullYear()).slice(2),q=(nama,qty,unit,harga,rqty)=>({...barangBaru(),nama,qty,unit,harga,rqty});
@@ -110,10 +115,10 @@ function zona(id,inp,fn){ const z=$(id),i=$(inp); i.onchange=()=>{ if(i.files[0]
 zona('#j-excel','#fx',async f=>{ const w=$('#h-excel'); w.innerHTML='<p>Membaca Excel…</p>'; const x=await bacaExcelRetur(await f.arrayBuffer()); if(x.fatal){ w.innerHTML=htmlFatal(x.fatal); return; }
   if(!x.F.length){ w.innerHTML=htmlFatal({judul:'Belum ada baris yang terisi',kenapa:`File terbaca sebagai ${x.asal}, tetapi tabelnya kosong.`,cara:'Isi datanya, simpan file Excel-nya, lalu unggah lagi.'}); return; }
   const n=x.F.reduce((a,q)=>a+q.barang.length,0),ringkas=`${x.F.length} faktur dan ${n} barang terbaca`,ket=(x.acak?'<p>Kolom Baris di DetailRetur tidak urut atau ada baris kosong. Converter DJP bisa membuang barangnya, di sini sudah dipasangkan ke fakturnya.</p>':'')+(x.ubah11?`<p>${x.ubah11} faktur tahun 2025 ke atas memakai rumus 11% bawaan template DJP. Diganti menjadi 12% × 11/12.</p>`:'');
-  const jadi=t=>{ if(t){ const k=S.F.length; S.F.push(...x.F); AWAL.push(...x.awal.map(([a,i,j])=>[a,i==null?i:i+k,j])); buka=new Set(); gambarF(); } else muat(x,x.awal); w.innerHTML=`<div class="vonis ok"><h3>${ringkas} dari ${esc(f.name)}</h3><p>Dikenali sebagai ${x.asal}. Hasil pemeriksaannya ada di langkah 3.</p>${ket}</div>`; $('#s-hasil').scrollIntoView(); };
+  const jadi=t=>{ if(t){ const k=S.F.length; S.F.push(...x.F); AWAL.push(...x.awal.map(([a,i,j])=>[a,i==null?i:i+k,j])); buka=new Set(); gambarF(); } else muat(x,x.awal); w.innerHTML=`<div class="vonis ok"><h3>${ringkas} dari ${esc(f.name)}</h3><p>Dikenali sebagai ${x.asal}. Isinya bisa diubah di kartu faktur atau lewat nomor faktur di langkah 3, lalu diunduh sebagai XML atau disimpan ke Excel.</p>${ket}</div>`; $('#s-hasil').scrollIntoView(); };
   if(terisi().length&&!S.contoh){ w.innerHTML=`<div class="vonis netral"><h3>${ringkas}. Daftar sudah berisi ${terisi().length} faktur.</h3><div class="aksi"><button class="btn utama" id="xg">Ganti isi daftar</button><button class="btn" id="xt">Tambahkan ke daftar</button></div></div>`; $('#xg').onclick=()=>jadi(false); $('#xt').onclick=()=>jadi(true); } else jadi(false); });
 function periksaXml(t){ const w=$('#h-xml'),x=bacaXmlRetur(t); cekHasil=null; if(x.fatal){ w.innerHTML=htmlFatal(x.fatal); const k=$('[data-ke]',w); if(k) k.onclick=()=>pindah(x.fatal.ke,{teks:t}); return; } cekHasil=x; const T=periksaRetur(x.npwp,x.L,{awal:x.awal,xml:true}),ns=T.filter(q=>q.lvl==='salah').length,nc=T.filter(q=>q.lvl==='cek').length;
   w.innerHTML=`<div class="vonis ${ns?'salah':nc?'cek':'ok'}"><h3>${ns?`Ada ${ns} hal yang harus diperbaiki`:nc?`Strukturnya benar, ${nc} hal perlu dicek`:'XML ini lolos semua pemeriksaan di sini'}</h3><p>NPWP pembeli ${esc(x.npwp)||'kosong'}, ${x.L.length} faktur, ${x.L.reduce((a,f)=>a+f.B.length,0)} barang.</p>${x.L.slice(0,20).map((f,i)=>`<p>Faktur ${i+1}: ${esc(f.no)||'?'}, ${f.B.length} barang, DPP ${rp2(f.hdr.dpp)}, PPN ${rp2(f.hdr.ppn)}</p>`).join('')}</div>${htmlTemuan(T,x.L,false)}${x.L.length?`<div class="aksi"><button class="btn utama" data-a="perbaiki">${ns||nc?'Perbaiki dan buat ulang':'Buka dan ubah isinya'}</button></div>`:''}`; }
 zona('#j-xml','#fxml',async f=>periksaXml(await f.text())); $('#b-tx').onclick=()=>periksaXml($('#tx').value);
-$('#a-tpl').href=URL.createObjectURL(new Blob([Uint8Array.from(atob('@@TPL_RETUR@@'),c=>c.charCodeAt(0))],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+$('#a-tpl').href=URL.createObjectURL(new Blob([dariB64(TPL.taxyapper)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
 if(S.F.length>1) buka=new Set(); $('#npwp').value=S.npwp; pilihCara('web'); gambarF();

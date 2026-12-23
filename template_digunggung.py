@@ -20,7 +20,7 @@ def t(r,b,c=None,h=None,head=False):
     if c: g.cell(r,3,c).font=Font(name=F,size=11); g.cell(r,3).alignment=wrap
     if h: g.row_dimensions[r].height=h
 g['B1']='Template PPN Digunggung'; g['B1'].font=Font(name=F,bold=True,size=20,color=INK); g.row_dimensions[1].height=32
-g['B2']='Isi sheet "Isi Data", simpan, lalu unggah file ini ke halaman Generator XML PPN Digunggung. Alat bantu edukasi, bukan aplikasi resmi DJP.'
+g['B2']='Isi sheet "Isi Data", simpan, lalu unggah file ini ke https://xmlppn.taxyapper.my.id/#digunggung. Alat bantu edukasi, bukan aplikasi resmi DJP.'
 g['B2'].font=Font(name=F,size=11)
 r=4
 t(r,'Cara mengisi',head=True); r+=1
@@ -96,7 +96,7 @@ def lembar(name,data,npwp,masa,tahun,mode,N):
         w[f'N{r}']=f'=IF(L{r}="","",IF(C{r}="{NV}",0,IF({kh},ROUND(K{r},0),ROUND(12*M{r}/100,0))))'
         w[f'O{r}']=f'=IF(C{r}="","",IF(C{r}="{NV}","I.B",IF(OR(C{r}="{T7}",C{r}="{T8}"),"I.A.9","I.A.5")))'
         w[f'P{r}']=(f'=IF({any_},"",IF(NOT(ISNUMBER(B{r})),"Tanggal kosong atau bukan tanggal. Ketik seperti 31/01/2026",'
-          f'IF(OR(TEXT(MONTH(B{r}),"0")<>TEXT(MATCH($C$4,Daftar!$B$1:$B$12,0),"0"),YEAR(B{r})<>$C$5),"Tanggal di luar masa pajak yang dipilih di atas",'
+          f'IF(OR(TEXT(MONTH(B{r}),"0")<>TEXT(IFERROR(MATCH($C$4,Daftar!$B$1:$B$12,0),0),"0"),YEAR(B{r})<>$C$5),"Tanggal di luar masa pajak yang dipilih di atas",'
           f'IF(C{r}="","Pilih perlakuan PPN",IF(D{r}="","Pilih Barang atau Jasa",'
           f'IF(NOT(ISNUMBER(E{r})),"Nilai penjualan kosong atau berupa teks. Ketik angka saja",IF(E{r}<=0,"Nilai penjualan harus lebih dari 0",'
           f'IF(COUNT(J{r}:K{r})=1,"Isi DPP nilai lain khusus DAN PPN khusus, jangan salah satu",'

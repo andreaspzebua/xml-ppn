@@ -48,9 +48,11 @@ async function bukaZip(buf){
   let e=u.length-22; while(e>=0&&v.getUint32(e,true)!==0x06054b50) e--;
   if(e<0) throw Error('bukan-xlsx');
   let p=v.getUint32(e+16,true); const n=v.getUint16(e+10,true),f=new Map();
-  for(let i=0;i<n;i++){ const nl=v.getUint16(p+28,true); f.set(td.decode(u.subarray(p+46,p+46+nl)),{c:v.getUint16(p+10,true),z:v.getUint32(p+20,true),o:v.getUint32(p+42,true)}); p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true); }
-  return async nama=>{ const x=f.get(nama); if(!x) return null; const s=x.o+30+v.getUint16(x.o+26,true)+v.getUint16(x.o+28,true),d=u.subarray(s,s+x.z);
+  for(let i=0;i<n;i++){ const nl=v.getUint16(p+28,true); f.set(td.decode(u.subarray(p+46,p+46+nl)),{c:v.getUint16(p+10,true),crc:v.getUint32(p+16,true),z:v.getUint32(p+20,true),n:v.getUint32(p+24,true),o:v.getUint32(p+42,true)}); p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true); }
+  const mentah=nama=>{ const x=f.get(nama); if(!x) return null; const s=x.o+30+v.getUint16(x.o+26,true)+v.getUint16(x.o+28,true); return {...x,d:u.subarray(s,s+x.z)}; };
+  const ambil=async nama=>{ const x=mentah(nama); if(!x) return null; const d=x.d;
     return x.c===0?td.decode(d):new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+  return Object.assign(ambil,{mentah,daftar:[...f.keys()]});
 }
 const kol=s=>[...s].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0);
 async function bacaXlsx(buf){
@@ -76,11 +78,41 @@ const teksId=(v,awal,k,i)=>{ // nomor identitas dari sel Excel
   return String(v).replace(/[\s.\-']/g,''); };
 /* ===== TULIS EXCEL ===== */
 const CRC=(()=>{ const t=new Uint32Array(256); for(let i=0;i<256;i++){ let c=i; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[i]=c; } return t; })();
+const crc32=d=>{ let c=~0; for(const b of d) c=CRC[(c^b)&255]^(c>>>8); return ~c>>>0; };
+/* files: [nama, isi]; isi berupa teks, atau {c,crc,n,d} yang sudah dimampatkan */
 function zipSimpan(files){
   const te=new TextEncoder(),out=[],cd=[]; let pos=0;
-  for(const [nama,isi] of files){ const n=te.encode(nama),d=te.encode(isi); let c=~0; for(const b of d) c=CRC[(c^b)&255]^(c>>>8); c=~c>>>0;
-    const kepala=(sig,x)=>{ const v=new DataView(new ArrayBuffer(x?46:30)); let p=0; const s=(z,w)=>{ w===4?v.setUint32(p,z,true):v.setUint16(p,z,true); p+=w; }; s(sig,4); if(x) s(20,2); s(20,2); s(0x0800,2); s(0,2); s(0,2); s(0x21,2); s(c,4); s(d.length,4); s(d.length,4); s(n.length,2); s(0,2); if(x){ s(0,2); s(0,2); s(0,2); s(0,4); s(pos,4); } return new Uint8Array(v.buffer); };
-    const l=kepala(0x04034b50,false); cd.push(kepala(0x02014b50,true),n); out.push(l,n,d); pos+=l.length+n.length+d.length; }
+  for(const [nama,isi] of files){ const n=te.encode(nama); let x=isi; if(typeof isi==='string'){ const d=te.encode(isi); x={c:0,crc:crc32(d),n:d.length,d}; }
+    const kepala=(sig,pusat)=>{ const v=new DataView(new ArrayBuffer(pusat?46:30)); let p=0; const s=(z,w)=>{ w===4?v.setUint32(p,z,true):v.setUint16(p,z,true); p+=w; }; s(sig,4); if(pusat) s(20,2); s(20,2); s(0x0800,2); s(x.c,2); s(0,2); s(0x21,2); s(x.crc,4); s(x.d.length,4); s(x.n,4); s(n.length,2); s(0,2); if(pusat){ s(0,2); s(0,2); s(0,2); s(0,4); s(pos,4); } return new Uint8Array(v.buffer); };
+    const l=kepala(0x04034b50,false); cd.push(kepala(0x02014b50,true),n); out.push(l,n,x.d); pos+=l.length+n.length+x.d.length; }
   const z=cd.reduce((a,b)=>a+b.length,0),v=new DataView(new ArrayBuffer(22)); v.setUint32(0,0x06054b50,true); v.setUint16(8,files.length,true); v.setUint16(10,files.length,true); v.setUint32(12,z,true); v.setUint32(16,pos,true);
   return new Blob([...out,...cd,new Uint8Array(v.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
+async function mampatkan(teks){ const d=new TextEncoder().encode(teks); return {c:8,crc:crc32(d),n:d.length,d:new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())}; }
+/* ===== ISI TEMPLATE EXCEL: hanya bagian yang berubah ditulis ulang, sisanya disalin apa adanya ===== */
+const dariB64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const seriTgl=t=>t?Date.UTC(+t.slice(0,4),+t.slice(5,7)-1,+t.slice(8))/864e5+25569:null;
+const ada=v=>typeof v==='number'?(Number.isFinite(v)?v:null):v==null||v===''?null:v;
+/* nilai sel: teks, angka, null (kosong), atau {f:rumus,v:hasil} */
+function selXl(r,s,x){ const g=s==null||s===''?'':` s="${s}"`,f=x&&typeof x==='object'?x.f:null,v=ada(f?x.v:x);
+  if(f) return `<c r="${r}"${g}><f>${xesc(f)}</f>${v==null?'':`<v>${v}</v>`}</c>`;
+  return v==null?`<c r="${r}"${g}/>`:typeof v==='number'?`<c r="${r}"${g}><v>${v}</v></c>`:`<c r="${r}"${g} t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`; }
+const isiSel=(xml,isi)=>xml.replace(/<c r="([A-Z]+\d+)"(?: s="(\d+)")?[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g,(m,r,s)=>r in isi?selXl(r,s,isi[r]):m);
+async function isiTemplate(b64,ubah){ // ubah: {'nama sheet' atau 'xl/…': fn(xml)}
+  const z=await bukaZip(dariB64(b64).buffer),wb=await z('xl/workbook.xml'),rel=await z('xl/_rels/workbook.xml.rels'),atr=(t,a)=>(t.match(new RegExp(`\\b${a}="([^"]*)"`))||[])[1],peta={};
+  for(const k in ubah){ if(k.startsWith('xl/')){ peta[k]=ubah[k]; continue; }
+    const id=atr(wb.match(/<sheet [^>]*>/g).find(t=>atr(t,'name')===k),'r:id'),t=atr(rel.match(/<Relationship [^>]*>/g).find(q=>atr(q,'Id')===id),'Target'); peta[t.startsWith('/')?t.slice(1):'xl/'+t]=ubah[k]; }
+  return zipSimpan(await Promise.all(z.daftar.map(async n=>[n,peta[n]?await mampatkan(peta[n](await z(n))):z.mentah(n)])));
+}
+/* tabel template sendiri: baris siap pakai diisi; bila kurang, baris terakhir digandakan beserta rumusnya */
+function isiTabel(xml,awal,baris,kepala){
+  const m=xml.indexOf(`<row r="${awal}"`),t=xml.indexOf('</sheetData>'),R=xml.slice(m,t).match(/<row [\s\S]*?<\/row>/g),z=awal+R.length-1,akhir=Math.max(z,baris.length>R.length?awal+baris.length+99:0);
+  const contoh=R.at(-1),geser=n=>contoh.replace(`<row r="${z}"`,`<row r="${n}"`).replace(/\b([A-Z])(\d+)\b/g,(q,k,x)=>+x===z?k+n:+x===z-1?k+(n-1):q);
+  for(let n=z+1;n<=akhir;n++) R.push(geser(n));
+  const isi=R.map((r,i)=>{ const v=baris[i]; if(!v&&i<=z-awal) return r; const o={}; for(const k in v||{}) o[k+(awal+i)]=v[k]; if(i>z-awal&&/^[^>]*><c r="A\d+"[^>]*><v>/.test(r)) o['A'+(awal+i)]=i+1; return isiSel(r,o); }).join('');
+  const luas=s=>akhir===z?s:s.replace(new RegExp(`([A-Z]\\d+:\\$?[A-Z]\\$?)${z}\\b`,'g'),`$1${akhir}`);
+  return luas(isiSel(xml.slice(0,m),kepala))+isi+luas(xml.slice(t));
+}
+const htmlSimpanExcel=(ns,djp,cat)=>`<section class="simpan-xl"><h3>Simpan ke Excel</h3><p>${ns?'Belum selesai? Simpan dulu, lalu unggah lagi ke sini untuk melanjutkan.':'Perubahan di halaman ini ikut tersimpan, dan filenya bisa diunggah lagi ke sini.'}</p><div class="berkas">
+  <article><div><h4>Template taxyapper</h4><p class="kecil">Paling mudah dilanjutkan di Excel. Ada pilihan, rumus, dan hasil cek per baris.</p></div><button class="btn" data-a="excel" data-t="taxyapper">Simpan Excel taxyapper</button></article>
+  <article><div><h4>Template DJP</h4><p class="kecil">${djp}</p></div><button class="btn" data-a="excel" data-t="djp">Simpan Excel DJP</button></article></div>${cat?`<p class="kecil">${cat}</p>`:''}</section>`;

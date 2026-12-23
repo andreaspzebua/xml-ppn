@@ -90,6 +90,9 @@ function mulaiUbah(i){ const r=S.rows[i]; pilihCara('satu'); ubah=i; const c=(n,
   $('#khusus').checked=kh&&r.dpp>0; aturKh(); $('#kdppl').value=r.dppl>0?rb(r.dppl):'0'; $('#kppn').value=r.ppn>0?rb(r.ppn):'0'; $('#op').open=kh||r.ppnbm>0||!!$('#nama').value||!!$('#idn').value;
   $('#batal').hidden=false; $('#j-isi').textContent=`2. Ubah baris ${i+1}`; hitungLangsung(); $('#j-isi').scrollIntoView({block:'start'}); $('#nilai').focus({preventScroll:true}); }
 
+const TPL={taxyapper:'@@TEMPLATE@@',djp:'@@TPL_DJP_DG@@'};
+async function simpanExcel(b,buat,nama){ b.disabled=true; try{ unduh(await buat(),nama+'.xlsx'); roti('Excel disimpan. File ini bisa diunggah lagi ke sini.'); }catch(e){ console.error(e); roti('Excel gagal dibuat. Perbarui browser ke versi terbaru, lalu coba lagi.'); } b.disabled=false; }
+
 /* temuan */
 const NAMA_LVL={salah:'Salah',cek:'Perlu dicek',info:'Info'},HU=['r_lebih','r_dppl','r_kurang','r_beda','mewah_impor'];
 function htmlTemuan(T,rows,bisa){ return T.length?`<ul class="temuan">${T.map(t=>{ const d=t.idx.slice(0,12).map(i=>rows[i]?.lbl&&!bisa?rows[i].lbl:`baris ${i+1}`+(rows[i]?.lbl?` (${rows[i].lbl})`:'')),sisa=t.idx.length-12;
@@ -113,6 +116,7 @@ function gambar(){
   ${H>1?`<div class="hal"><button class="btn" data-a="hal" data-d="-1"${hal?'':' disabled'}>Sebelumnya</button><span>Halaman ${hal+1} dari ${H}, ${rb(R.length)} baris</span><button class="btn" data-a="hal" data-d="1"${hal<H-1?'':' disabled'}>Berikutnya</button></div>`:''}
   <div class="vonis ${v[0]}"><h3>${v[1]}</h3><p>${v[2]}</p></div>${htmlTemuan(T,R,true)}
   <div class="berkas">${f.map(([k,q])=>`<article><div><h3>XML ${LAMP[k].no}</h3><p class="kecil">${LAMP[k].nama}</p><p>${rb(q.length)} baris, harga jual ${rb(jml(q,'dpp'))}, DPP nilai lain ${rb(jml(q,'dppl'))}, PPN ${rb(jml(q,'ppn'))}${jml(q,'ppnbm')?`, PPnBM ${rb(jml(q,'ppnbm'))}`:''}</p></div><div class="aksi" style="margin:0"><button class="btn" data-a="lihat" data-k="${k}"${ns?' disabled':''}>Lihat isi</button><button class="btn utama" data-a="xml" data-k="${k}"${ns?' disabled':''}>Unduh XML</button></div></article>`).join('')}</div><div id="pratinjau"></div>
+  ${htmlSimpanExcel(ns,'Semua baris masuk ke satu file, lengkap dengan peta XML bawaan DJP.'+(f.length>1?' Isinya untuk '+f.length+' lampiran, jadi untuk Coretax pakai tombol Unduh XML di atas yang sudah dipisah.':''),R.some(r=>isiAsli(r.info)&&r.info!=='ok')?'Isi kolom Info hanya ikut tersimpan di template DJP.':'')}
   <div class="aksi"><button class="btn" data-a="kerja">Unduh kertas kerja (Excel)</button><button class="tautan" data-a="unggah">Cara mengunggah ke Coretax</button><button class="tautan" data-a="kosong" style="margin-left:auto;color:var(--merah)">Hapus semua data</button></div>
   <p class="kecil" style="margin:14px 0 0">Isian tersimpan sementara di tab ini dan hilang saat tab ditutup. XML yang sudah diunduh bisa dibuka lagi lewat tab Cek XML.</p>`;
 }
@@ -123,6 +127,7 @@ AKAR.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b) 
   if(a==='ulang'){ const T=periksa(S.h,S.rows,{awal:AWAL}).find(t=>t.kode===b.dataset.k); T?.idx.forEach(q=>{ const r=S.rows[q]; if(r.perl==='mewah') r.perl='umum'; Object.assign(r,hitungDari(r.dpp,r.perl,r.tgl)); r.khusus=false; }); segar(); roti(`${T?T.idx.length:0} baris dihitung ulang`); }
   if(a==='xml'){ const k=b.dataset.k; unduh(new Blob([buatXml(S.h,S.rows.filter(r=>PERL[r.perl].lamp===k))],{type:'application/xml'}),namaFile(k)+'.xml'); roti(`XML ${LAMP[k].no} diunduh. Unggah di baris ${LAMP[k].no}, lalu tekan Posting SPT.`); }
   if(a==='lihat'){ const x=buatXml(S.h,S.rows.filter(r=>PERL[r.perl].lamp===b.dataset.k)),p=$('#pratinjau'); p.innerHTML='<pre tabindex="0" aria-label="Isi XML"></pre>'; p.firstChild.textContent=x.length>6000?x.slice(0,6000)+'\n… (dipotong, file unduhan tetap lengkap)':x; p.scrollIntoView({block:'nearest'}); }
+  if(a==='excel') simpanExcel(b,()=>xlDigunggung[b.dataset.t](TPL[b.dataset.t],S.h,S.rows),namaFile(b.dataset.t));
   if(a==='kerja') unduh(kertasKerja(S.h,S.rows),namaFile('KertasKerja')+'.xlsx');
   if(a==='unggah'){ bukaTab('panduan'); $('#unggah').scrollIntoView(); }
   if(a==='kosong'){ if(!S.contoh&&b.dataset.y!=='1'){ b.dataset.y='1'; b.textContent='Yakin? Tekan sekali lagi untuk menghapus semua'; return; } S={h:{npwp:S.contoh?'':S.h.npwp,bulan:lalu.getMonth()+1,tahun:lalu.getFullYear()},rows:[],contoh:false}; AWAL=[]; hal=0; if(ubah>=0) selesaiUbah(); isiKepala(); aturTgl(); gambarHari(); $('#h-excel').innerHTML=''; segar(); hitungLangsung(); }
@@ -137,7 +142,7 @@ function zona(id,inp,fn){ const z=$(id),i=$(inp); i.onchange=()=>{ if(i.files[0]
 let tungguExcel=null;
 zona('#j-excel','#fx',async f=>{ const w=$('#h-excel'); w.innerHTML='<p>Membaca Excel…</p>'; const x=await bacaExcel(await f.arrayBuffer());
   if(x.fatal){ w.innerHTML=htmlFatal(x.fatal); return; } if(!x.rows.length){ w.innerHTML=htmlFatal({judul:'Belum ada baris yang terisi',kenapa:`File terbaca sebagai ${x.asal}, tetapi tabelnya kosong.`,cara:'Isi datanya, simpan file Excel-nya, lalu unggah lagi.'}); return; }
-  const muatkan=tambah=>{ if(tambah){ const n=S.rows.length; S.rows.push(...x.rows); AWAL.push(...x.awal.map(([k,i])=>[k,i==null?i:i+n])); segar(); } else muat(x,x.awal); w.innerHTML=`<div class="vonis ok"><h3>${rb(x.rows.length)} baris terbaca dari ${esc(f.name)}</h3><p>Dikenali sebagai ${x.asal}. Hasil pemeriksaannya ada di langkah 3.</p></div>`; $('#s-hasil').scrollIntoView(); };
+  const muatkan=tambah=>{ if(tambah){ const n=S.rows.length; S.rows.push(...x.rows); AWAL.push(...x.awal.map(([k,i])=>[k,i==null?i:i+n])); segar(); } else muat(x,x.awal); w.innerHTML=`<div class="vonis ok"><h3>${rb(x.rows.length)} baris terbaca dari ${esc(f.name)}</h3><p>Dikenali sebagai ${x.asal}. Di langkah 3, tekan Ubah untuk mengganti isi baris, lalu unduh sebagai XML atau simpan ke Excel.</p></div>`; $('#s-hasil').scrollIntoView(); };
   if(S.rows.length&&!S.contoh){ tungguExcel=muatkan; w.innerHTML=`<div class="vonis netral"><h3>${rb(x.rows.length)} baris terbaca. Daftar sudah berisi ${rb(S.rows.length)} baris.</h3><p>Kalau file yang sama sudah pernah diunggah, pilih Ganti supaya tidak dobel.</p><div class="aksi"><button class="btn utama" id="xg">Ganti isi daftar</button><button class="btn" id="xt">Tambahkan ke daftar</button></div></div>`; $('#xg').onclick=()=>tungguExcel(false); $('#xt').onclick=()=>tungguExcel(true); } else muatkan(false); });
 function periksaXml(t){ const w=$('#h-xml'),x=bacaXml(t); cekXmlHasil=null; if(x.fatal){ w.innerHTML=htmlFatal(x.fatal); const k=$('[data-ke]',w); if(k) k.onclick=()=>pindah(x.fatal.ke,{teks:t}); return; } cekXmlHasil=x;
   const T=periksa(x.h,x.rows,{awal:x.awal}),ns=T.filter(q=>q.lvl==='salah').length,nc=T.filter(q=>q.lvl==='cek').length,b=+x.h.bulan;
@@ -148,5 +153,5 @@ zona('#j-xml','#fxml',async f=>periksaXml(await f.text())); $('#b-tx').onclick=(
 /* panduan */
 $('#t-lamp').innerHTML=Object.values(PERL).map(p=>`<tr><td>${p.nama}</td><td><code>${p.trx}</code></td><td>${LAMP[p.lamp].no}</td></tr>`).join('');
 $('#t-kamus').innerHTML=[['TIN','NPWP penjual, 16 digit'],['TaxPeriodMonth','Masa pajak, 1 sampai 12'],['TaxPeriodYear','Tahun pajak'],['TrxCode','Normal, 07, 08, atau NoVAT'],['BuyerName','Nama pembeli, atau "-"'],['BuyerIdOpt','NIK atau NPWP. Isi NIK bila pembeli tidak diketahui'],['BuyerIdNumber','Nomor pembeli 16 digit, atau 16 angka nol'],['GoodServiceOpt','A untuk barang, B untuk jasa'],['SerialNo','Nomor nota atau struk, atau "-"'],['TransactionDate','Tanggal, ditulis tahun-bulan-hari'],['TaxBaseSellingPrice','Harga jual atau DPP'],['OtherTaxBaseSellingPrice','DPP nilai lain. Bila tidak ada, samakan dengan harga jual'],['VAT','PPN'],['STLG','PPnBM, 0 bila tidak ada'],['Info','Keterangan bebas']].map(([a,b])=>`<tr><td><code>${a}</code></td><td>${b}</td></tr>`).join('');
-$('#a-tpl').href=URL.createObjectURL(new Blob([Uint8Array.from(atob('@@TEMPLATE@@'),c=>c.charCodeAt(0))],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+$('#a-tpl').href=URL.createObjectURL(new Blob([dariB64(TPL.taxyapper)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
 isiKepala(); aturTgl(); gambarHari(); pilihCara('bulan'); segar();

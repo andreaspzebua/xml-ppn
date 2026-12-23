@@ -21,7 +21,8 @@ Semua proses terjadi di peramban. Content-Security-Policy di `<head>` memblokir 
 - `src/umum.js`, `src/gaya.css`: dipakai semua halaman (angka, tanggal, baca Excel dan XML, tampilan)
 - `src/digunggung.js`, `src/retur.js`: aturan, pemeriksaan, dan XML tiap jenis
 - `src/*-ui.js`, `src/*.html`: tampilan dan teks panduan
-- `template_*.py`: pembuat template Excel (butuh `openpyxl`)
+- `template_digunggung.py`, `template_retur.py`: pembuat template Excel (butuh `openpyxl`)
+- `template_djp.py`: menyiapkan template resmi DJP dari file aslinya. Cukup dijalankan lagi bila DJP menerbitkan versi baru
 
 Rakit ulang: `python3 template_digunggung.py && python3 template_retur.py && python3 build.py`
 
@@ -29,4 +30,4 @@ Rakit ulang: `python3 template_digunggung.py && python3 template_retur.py && pyt
 
 © 2026 Andreas Zebua (taxyapper · @tax.in.talk), Asisten Penyuluh Pajak Terampil di KPP Pratama Bandung Bojonagara.
 
-Teks panduan dan template Excel berlisensi [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.id). Kode program dan tampilan: hak cipta dilindungi, tidak berlisensi terbuka.
+Teks panduan dan template Excel taxyapper berlisensi [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.id). Kode program dan tampilan: hak cipta dilindungi, tidak berlisensi terbuka. Template Excel DJP tetap milik Direktorat Jenderal Pajak.

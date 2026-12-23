@@ -6,6 +6,7 @@
 </ul>
 
 <div class="panel" id="p-buat" role="tabpanel" aria-labelledby="t-buat">
+<div class="rahasia"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p><b>Data kamu tidak diunggah ke internet.</b> Isian, Excel, dan XML dibaca dan dibuat langsung di browser ini. Tidak ada salinan di server, dan isinya hilang saat tab browser ditutup.</p></div>
 <div class="contoh" id="contoh" hidden><span><b>Ini data contoh untuk latihan.</b> Jangan diunggah ke Coretax.</span><button class="btn" data-a="kosong">Hapus dan mulai isi sendiri</button></div>
 <section class="langkah"><header><h2>1. Siapa dan masa apa?</h2></header>
 <div class="baris">
@@ -54,13 +55,16 @@
 </div>
 
 <div class="panel" id="p-cek" role="tabpanel" aria-labelledby="t-cek" hidden>
-<section class="langkah"><header><h2>Sudah punya XML? Cek dulu sebelum diunggah</h2><p class="kecil">Bisa juga untuk XML yang ditolak Coretax. Isinya tidak dikirim ke mana pun.</p></header>
+<div class="rahasia"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p><b>Data kamu tidak diunggah ke internet.</b> XML diperiksa langsung di browser ini. Tidak ada salinan di server, dan isinya hilang saat tab browser ditutup.</p></div>
+<section class="langkah"><header><h2>Sudah punya XML? Cek dulu sebelum diunggah</h2><p class="kecil">Bisa juga untuk XML yang ditolak Coretax. Setelah dibuka, isinya bisa diubah lalu disimpan sebagai XML atau Excel.</p></header>
 <div class="jatuh" id="j-xml"><b>Pilih atau seret file .xml ke sini</b><span class="kecil">XML digunggung (Retail) untuk I.A.5, I.A.9, atau I.B</span><input type="file" id="fxml" accept=".xml,text/xml" aria-label="Pilih file XML"></div>
 <details class="op"><summary>Atau tempel isi XML</summary><textarea id="tx" rows="8" class="kodexml" aria-label="Isi XML" spellcheck="false"></textarea><div class="aksi" style="margin-top:10px"><button class="btn" id="b-tx">Periksa</button></div></details>
 <div id="h-xml" aria-live="polite"></div></section>
 </div>
 
-<div class="panel" id="p-panduan" role="tabpanel" aria-labelledby="t-panduan" hidden><div class="isi">
+<div class="panel" id="p-panduan" role="tabpanel" aria-labelledby="t-panduan" hidden>
+<div class="rahasia"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p><b>Data kamu tidak diunggah ke internet.</b> Buat XML dan Cek XML bekerja di browser kamu sendiri. Yang terhubung ke internet hanya tautan yang kamu buka, termasuk formulir di tab Hubungi saya.</p></div>
+<div class="isi">
 <section><h2>Apa itu PPN digunggung?</h2>
 <p>PKP yang menjual ke konsumen akhir boleh membuat faktur pajak tanpa identitas pembeli serta tanpa nama dan tanda tangan penjual. Bentuknya bisa struk, bon, atau nota. Penjualan seperti ini dilaporkan gabungan di SPT Masa PPN, dan di Coretax pelaporannya memakai unggahan XML.</p>
 <p>Yang menentukan adalah pembelinya, bukan KLU penjual. Konsumen akhir berarti memakai sendiri barang atau jasanya dan tidak menggunakannya untuk kegiatan usaha (Pasal 51 PER-11/PJ/2025).</p></section>
@@ -76,6 +80,7 @@
 <p>Harga yang sudah termasuk PPN dibagi 1,11 dulu untuk barang biasa, atau 1,12 untuk barang mewah. Semua angka dibulatkan ke rupiah penuh: di bawah 0,5 turun, 0,5 ke atas naik.</p></section>
 <section><h2>Harus serinci apa?</h2>
 <p>Penyuluh DJP menjelaskan bahwa satu baris kumulatif masih diterima sistem, tetapi rincian per transaksi lebih baik bila memungkinkan. Kalau memilih gunggungan, simpan kertas kerja yang membuktikan jumlahnya. Tombol "Unduh kertas kerja" di langkah 3 membantu membuatnya.</p></section>
+<section><h2>Mengubah antar format</h2><p>Halaman ini membaca Excel taxyapper, Excel DJP, dan XML, lalu bisa menyimpannya ke salah satu dari ketiganya. Excel dimuat di Buat XML, sedangkan XML dimuat di Cek XML lewat tombol "Buka dan ubah isinya". Setelah terbuka, ubah yang perlu, lalu pilih formatnya di langkah 3.</p></section>
 <section id="unggah"><h2>Mengunggah ke Coretax</h2>
 <ol><li>Buka menu Surat Pemberitahuan, lalu buat atau buka konsep SPT Masa PPN untuk masa yang sama dengan XML.</li><li>Di Induk SPT, cari baris yang sesuai: I.A.5, I.A.9, atau I.B. Tekan Unggah XML di baris itu.</li><li>Pastikan jenis dokumennya "Lampiran SPT Masa PPN".</li><li>Pilih <b>Add to Existing Data</b> untuk menambah, atau <b>Replace with New Data</b> untuk mengganti unggahan sebelumnya.</li><li>Setelah unggah selesai, tekan <b>Posting SPT</b>. Nilainya baru muncul di induk setelah langkah ini.</li><li>Cocokkan DPP dan PPN di induk dengan jumlah di halaman ini.</li></ol>
 <p class="kecil">Letak dan nama tombol dapat berubah mengikuti pembaruan Coretax.</p></section>

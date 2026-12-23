@@ -5,7 +5,7 @@ const RUMUS={
   lain:{nama:'11/12 × 12%',ket:'DPP nilai lain. Umum untuk faktur 2025 ke atas.',xl:'11/12 x 12% (DPP nilai lain)',f:11/12,t:12,flag:true},
   penuh:{nama:'12% penuh',ket:'Barang mewah, atau DPP nilai lain sama dengan harga.',xl:'12% penuh',f:1,t:12,flag:false},
   p11:{nama:'11%',ket:'Faktur April 2022 sampai 2024.',xl:'11% (faktur sebelum 2025)',f:1,t:11,flag:false},
-  sendiri:{nama:'Isi sendiri',ket:'Besaran tertentu atau tarif lain. Salin dari faktur.',xl:'Isi sendiri di web'}
+  sendiri:{nama:'Isi sendiri',ket:'Besaran tertentu atau tarif lain. Salin dari faktur.',xl:'Isi sendiri'}
 };
 const r2=x=>{ const s=x<0?-1:1; return s*Math.round(Math.abs(x)*100+1e-6)/100; };
 const rp2=n=>Number.isFinite(n)?n.toLocaleString('id-ID',{maximumFractionDigits:2}):'?';
@@ -151,13 +151,13 @@ async function bacaExcelRetur(buf){
   const jns=v=>v==null?'A':/^(b|jasa)$/i.test(v)?'B':/^(a|barang)$/i.test(v)?'A':'';
   // a. template halaman ini: satu lembar, satu baris per barang
   let s=x.sheet.find(q=>q.nama==='Isi Retur'); if(s&&/^Nomor faktur/.test(s.baris.get(6)?.[1]||'')){
-    let f=null; for(const [no,c] of s.baris){ if(no<7||![1,2,3,4,5,6,7,8,9,10,11,12,13].some(k=>c[k]!=null)) continue;
-      if(c[1]!=null){ const v=String(c[1]).replace(/[\s.\-']/g,''); f=typeof c[1]==='number'?null:F.find(q=>q.no===v); if(!f){ f={no:nomor(c[1],F.length),penjual:'',tgl:'',rumus:'',auto:true,barang:[]}; F.push(f); } }
+    const sendiri=/isi sendiri/i.test(s.baris.get(6)?.[14]||''); let f=null; for(const [no,c] of s.baris){ if(no<7||![1,2,3,4,5,6,7,8,9,10,11,12,13].some(k=>c[k]!=null)) continue;
+      if(c[1]!=null){ const v=String(c[1]).replace(/[\s.\-']/g,''); f=typeof c[1]==='number'?null:F.find(q=>q.no===v); if(!f){ f={no:/^isinomor\d+$/i.test(v)?'':nomor(c[1],F.length),penjual:'',tgl:'',rumus:'',auto:true,barang:[]}; F.push(f); } }
       else if(!f){ awal.push(['xl_yatim',F.length]); f={no:'',penjual:'',tgl:'',rumus:'',auto:true,barang:[]}; F.push(f); }
       const i=F.indexOf(f); if(c[2]!=null&&!f.penjual) f.penjual=npw(c[2],i); if(c[3]!=null&&!f.tgl) f.tgl=bacaTgl(c[3],x.th1904);
-      if(c[4]!=null&&!f.rumus){ f.rumus=Object.keys(RUMUS).find(k=>RUMUS[k].xl===c[4])||''; f.auto=!f.rumus; }
+      if(c[4]!=null&&!f.rumus){ f.rumus=Object.keys(RUMUS).find(k=>RUMUS[k].xl===c[4])||(/^isi sendiri/i.test(c[4])?'sendiri':''); f.auto=!f.rumus; }
       if(![5,6,7,8,9].some(k=>c[k]!=null)) continue;
-      const b={jenis:jns(c[12]),nama:String(c[5]??''),kode:c[11]==null?'':String(c[11]).padStart(6,'0'),qty:n(c[6]),unit:cariSatuan(c[7]),harga:n(c[8]),rqty:n(c[9]),df:nol(c[10]),dr:0,tb:nol(c[13]),dppl:0,ppn:0,lbl:`Excel baris ${no}`}; aturDiskon(b); f.barang.push(b); }
+      const b={jenis:jns(c[12]),nama:String(c[5]??''),kode:c[11]==null?'':String(c[11]).padStart(6,'0'),qty:n(c[6]),unit:cariSatuan(c[7]),harga:n(c[8]),rqty:n(c[9]),df:nol(c[10]),dr:0,tb:nol(c[13]),dppl:sendiri?nol(c[14]):0,ppn:sendiri?nol(c[15]):0,lbl:`Excel baris ${no}`}; aturDiskon(b); f.barang.push(b); }
     F.forEach(f=>{ if(!f.rumus) f.rumus=tebakRumus(f.no); });
     return {npwp:npw(s.baris.get(3)?.[2]),F,awal,asal:'template halaman ini'};
   }
@@ -173,3 +173,15 @@ async function bacaExcelRetur(buf){
   }
   return {fatal:{judul:'Susunan Excel tidak dikenali',kenapa:'Halaman ini membaca template sendiri (sheet "Isi Retur") atau template DJP (sheet "Retur" dan "DetailRetur").',cara:'Unduh template di sini, salin datamu ke sana, lalu unggah lagi.'}};
 }
+
+/* ===== SIMPAN KE EXCEL ===== */
+const xlRetur={
+  taxyapper:(b64,npwp,F)=>isiTemplate(b64,{'Isi Retur':xml=>isiTabel(xml,7,F.flatMap((f,i)=>f.barang.map((b,j)=>({...(j?{}:{A:f.no||`ISI NOMOR ${i+1}`,B:f.penjual,C:seriTgl(f.tgl),D:f.auto&&f.rumus===tebakRumus(f.no)?null:RUMUS[f.rumus]?.xl}),
+    E:b.nama,F:b.qty,G:NAMA_SAT[b.unit],H:b.harga,I:b.rqty,J:b.df>0?b.df:b.dr>0&&b.rqty>0?r2(b.dr*b.qty/b.rqty):null,K:b.kode,L:b.jenis==='B'?'Jasa':'Barang',M:b.tb||null,N:f.rumus==='sendiri'?b.dppl||null:null,O:f.rumus==='sendiri'?b.ppn:null}))),{B3:npwp})}),
+  djp:(b64,npwp,F)=>{ const H=F.map(hitungFaktur),n=H.reduce((a,f)=>a+f.B.length,1),jml=(k,r)=>`ROUND(SUMIF(DetailRetur!$A$2:$A$${n},A${r},DetailRetur!$${k}$2:$${k}$${n}),0)`,br=(r,v,g)=>`<row r="${r}">${v.map((x,k)=>selXl('ABCDEFGHIJKLMNO'[k]+r,g[k],x)).join('')}</row>`;
+    const atas=H.map((f,i)=>{ const r=4+i,t=f.hdr; return br(r,[String(i+1),f.no,f.penjual,seriTgl(f.tgl),{f:jml('J',r),v:t.dpp},{f:jml('L',r),v:t.dppl},{f:jml('M',r),v:t.ppn},{f:jml('O',r),v:t.bm},{f:'E'+r,v:t.dpp},{f:'F'+r,v:t.dppl},{f:'G'+r,v:t.ppn},{f:'H'+r,v:t.bm}],[5,1,1,6,7,7]); }).join('')+br(4+H.length,['END'],[8]);
+    let r=1; const rinci=H.map((f,i)=>f.B.map(b=>{ r++; const R=RUMUS[f.rumus],s=f.rumus==='sendiri';
+      return br(r,[i+1,b.jenis,b.nama,b.kode||'000000',b.qty,b.unit,b.harga,b.rqty,b.dr||0,{f:`ROUND(H${r}*G${r}-I${r},2)`,v:b.dpp},b.flag?'Yes':'No',s?b.dppl:{f:f.rumus==='lain'?`ROUND(J${r}*11/12,2)`:'J'+r,v:b.dppl},s?b.ppn:{f:`ROUND(${R.t}%*L${r},2)`,v:b.ppn},b.tb||0,{f:`ROUND(N${r}*J${r}/100,2)`,v:b.bm}],['','','',1]); }).join('')).join('')+br(n+1,['END'],[]);
+    const isi=(x,b,z)=>x.replace('</sheetData>',b+'</sheetData>').replace(/<dimension ref="A1:([A-Z])\d+"/,`<dimension ref="A1:$1${z}"`);
+    return isiTemplate(b64,{Retur:x=>isi(isiSel(x,{C1:npwp}),atas,4+H.length),DetailRetur:x=>isi(x,rinci,n+1).replace(/<xm:sqref>([A-Z])2<\/xm:sqref>/g,(q,k)=>`<xm:sqref>${k}2:${k}${n}</xm:sqref>`)}); }
+};
