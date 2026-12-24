@@ -14,7 +14,7 @@ Template Excel dan huruf sudah tertanam di HTML.
 
 ## Privasi
 
-Semua proses terjadi di peramban. Content-Security-Policy di `<head>` memblokir pengiriman data ke luar. Bila ingin memasang penghitung kunjungan, izinkan alamatnya di `script-src`, `connect-src`, dan `img-src`.
+Semua proses terjadi di peramban. Content-Security-Policy di `<head>` memblokir pengiriman data ke luar. Satu-satunya pengecualian adalah penghitung kunjungan GoatCounter, berupa gambar 1 piksel ke `https://taxyapper.goatcounter.com/count`. Skrip `count.js` sengaja tidak dipakai supaya tidak ada kode pihak lain di halaman yang memuat data pajak. Penghitung hanya jalan di xmlppn.taxyapper.my.id.
 
 ## Mengubah isinya
 
